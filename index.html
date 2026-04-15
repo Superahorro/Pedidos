@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SUPERAHORRO - Gestión de Pedidos</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -41,7 +41,7 @@
         .panel-visible { transform: translateX(0); }
     </style>
 </head>
-<body class="h-screen flex flex-col relative">
+<body class="h-[100dvh] flex flex-col relative">
 
     <!-- Pantalla de Carga Inicial -->
     <div id="loading-overlay">
@@ -50,25 +50,44 @@
         <div id="load-log" class="text-[9px] font-mono text-slate-400 bg-black/40 p-4 rounded-xl border border-white/5 w-72 max-h-40 overflow-y-auto custom-scrollbar"></div>
     </div>
 
-    <!-- Cabecera Principal -->
-    <header class="h-20 bg-white border-b border-slate-200 px-8 flex items-center justify-between shrink-0 z-40">
-        <div class="flex items-center gap-3">
-            <div class="bg-red-600 p-2 rounded-lg">
-                <i data-lucide="package" class="text-white w-5 h-5"></i>
+    <!-- Cabecera Principal (Responsive) -->
+    <header class="bg-white border-b border-slate-200 px-4 md:px-8 py-3 md:py-0 md:h-20 shrink-0 z-40 flex flex-col md:flex-row items-center justify-between gap-3 md:gap-0">
+        <!-- Logo y Botones móviles -->
+        <div class="flex items-center justify-between w-full md:w-auto">
+            <div class="flex items-center gap-2 md:gap-3">
+                <button onclick="toggleSidebar()" class="md:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 rounded-lg transition-all">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="bg-red-600 p-1.5 md:p-2 rounded-lg">
+                    <i data-lucide="package" class="text-white w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold italic text-lg md:text-xl tracking-tighter text-slate-900 leading-none">SUPERAHORRO</h1>
+                    <p class="text-[7px] md:text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Gestión de Pedidos</p>
+                </div>
             </div>
-            <div>
-                <h1 class="font-extrabold italic text-xl tracking-tighter text-slate-900 leading-none">SUPERAHORRO</h1>
-                <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Gestión de Pedidos</p>
+
+            <!-- Acciones Rápidas (Solo Móvil) -->
+            <div class="flex items-center gap-2 md:hidden">
+                <button onclick="toggleHistory()" class="p-2 text-slate-400 hover:text-slate-900 bg-slate-50 rounded-lg transition-all">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                </button>
+                <button onclick="toggleCart()" class="bg-slate-900 text-white p-2 rounded-lg relative hover:bg-red-600 transition-all active:scale-95">
+                    <i data-lucide="shopping-basket" class="w-4 h-4"></i>
+                    <span id="cart-count-mobile" class="absolute -top-2 -right-2 bg-red-500 text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white hidden">0</span>
+                </button>
             </div>
         </div>
 
-        <div class="flex-1 max-w-2xl mx-12 relative">
-            <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+        <!-- Buscador -->
+        <div class="w-full md:flex-1 md:max-w-2xl md:mx-12 relative">
+            <i data-lucide="search" class="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
             <input type="text" id="search-bar" placeholder="Buscar por nombre, código o EAN..." 
-                class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-11 pr-4 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none font-medium text-slate-700">
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 md:py-2.5 pl-10 md:pl-11 pr-4 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none font-medium text-slate-700 text-sm md:text-base">
         </div>
 
-        <div class="flex items-center gap-3">
+        <!-- Acciones Rápidas (Solo Escritorio) -->
+        <div class="hidden md:flex items-center gap-3">
             <button onclick="toggleHistory()" class="p-2.5 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all" title="Ver historial de pedidos">
                 <i data-lucide="history" class="w-5 h-5"></i>
             </button>
@@ -83,10 +102,23 @@
     </header>
 
     <!-- Cuerpo de la Aplicación -->
-    <div class="flex flex-1 overflow-hidden">
-        <!-- Sidebar para Filtros -->
-        <aside class="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0">
-            <div class="p-5 space-y-4">
+    <div class="flex flex-1 overflow-hidden relative">
+        
+        <!-- Overlay oscuro para menú en celular -->
+        <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden md:hidden transition-opacity opacity-0"></div>
+
+        <!-- Sidebar para Filtros (Deslizable en Móvil) -->
+        <aside id="main-sidebar" class="absolute md:relative z-50 md:z-auto h-full transform -translate-x-full md:translate-x-0 transition-transform duration-300 w-[280px] md:w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 shadow-2xl md:shadow-none">
+            
+            <!-- Cabecera sidebar móvil -->
+            <div class="md:hidden p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <span class="font-extrabold text-sm italic text-slate-900 uppercase tracking-tighter">Filtros</span>
+                <button onclick="toggleSidebar()" class="p-1 text-slate-400 hover:text-red-500 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 md:p-5 space-y-4">
                 <div class="flex p-1 bg-slate-100 rounded-xl">
                     <button onclick="setTab('P')" id="btn-tab-p" class="flex-1 py-2 text-[10px] font-extrabold uppercase rounded-lg transition-all bg-white shadow-sm text-red-600">Proveedores</button>
                     <button onclick="setTab('D')" id="btn-tab-d" class="flex-1 py-2 text-[10px] font-extrabold uppercase rounded-lg transition-all text-slate-400">Categorías</button>
@@ -98,7 +130,7 @@
                 </div>
             </div>
             <div id="sidebar-list" class="flex-1 overflow-y-auto px-3 pb-6 space-y-0.5 custom-scrollbar"></div>
-            <div class="p-4 border-t border-slate-100">
+            <div class="p-4 border-t border-slate-100 bg-white">
                 <button onclick="clearFilters()" class="w-full py-2.5 text-[9px] font-extrabold uppercase text-slate-400 hover:text-red-600 border border-dashed border-slate-200 rounded-lg transition-all">
                     Ver Catálogo Completo
                 </button>
@@ -106,14 +138,14 @@
         </aside>
 
         <!-- Grid de Visualización de Artículos -->
-        <main class="flex-1 overflow-y-auto p-8 custom-scrollbar relative">
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar relative">
             <div class="max-w-7xl mx-auto">
-                <div class="mb-8">
-                    <h2 id="view-title" class="text-3xl font-extrabold italic tracking-tighter text-slate-900 uppercase">Artículos</h2>
-                    <p id="counter-info" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Cargando catálogo...</p>
+                <div class="mb-6 md:mb-8">
+                    <h2 id="view-title" class="text-2xl md:text-3xl font-extrabold italic tracking-tighter text-slate-900 uppercase">Artículos</h2>
+                    <p id="counter-info" class="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Cargando catálogo...</p>
                 </div>
-                <div id="grid-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4"></div>
-                <div id="pagination-box" class="mt-12 mb-20 flex justify-center hidden">
+                <div id="grid-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 md:gap-4"></div>
+                <div id="pagination-box" class="mt-8 md:mt-12 mb-20 flex justify-center hidden">
                     <button onclick="loadMore()" class="bg-white border border-slate-200 text-slate-900 px-8 py-3 rounded-xl font-extrabold text-[10px] uppercase hover:bg-slate-900 hover:text-white transition-all shadow-sm">
                         Cargar más productos
                     </button>
@@ -123,8 +155,8 @@
     </div>
 
     <!-- Panel Lateral: Mi Pedido -->
-    <div id="cart-panel" class="fixed inset-y-0 right-0 w-[400px] bg-white shadow-2xl z-50 flex flex-col panel-hidden border-l border-slate-200">
-        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+    <div id="cart-panel" class="fixed inset-y-0 right-0 w-full max-w-[400px] bg-white shadow-2xl z-50 flex flex-col panel-hidden border-l border-slate-200">
+        <div class="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
             <div>
                 <h2 class="font-extrabold text-lg italic text-slate-900 uppercase tracking-tighter">Mi Pedido</h2>
                 <p id="cart-summary" class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">0 Artículos</p>
@@ -134,16 +166,15 @@
             </button>
         </div>
         
-        <!-- Botón Vaciar Pedido (Ubicación estratégica) -->
-        <div id="clear-cart-container" class="px-6 pt-4 hidden">
+        <div id="clear-cart-container" class="px-5 md:px-6 pt-4 hidden">
             <button onclick="clearCart()" class="flex items-center gap-2 text-[9px] font-extrabold uppercase text-slate-400 hover:text-red-600 transition-all group">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5 group-hover:animate-pulse"></i> Vaciar todo el pedido
             </button>
         </div>
 
-        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-3 custom-scrollbar"></div>
+        <div id="cart-items" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-3 custom-scrollbar"></div>
         
-        <div class="p-6 border-t border-slate-100 bg-slate-50">
+        <div class="p-5 md:p-6 border-t border-slate-100 bg-slate-50">
             <button onclick="downloadPDF()" class="w-full flex items-center justify-center gap-2 py-4 bg-slate-900 text-white rounded-xl text-[11px] font-extrabold uppercase tracking-widest shadow-lg hover:bg-red-600 transition-all active:scale-95">
                 <i data-lucide="file-down" class="w-4 h-4"></i> Finalizar y Guardar PDF
             </button>
@@ -151,8 +182,8 @@
     </div>
 
     <!-- Panel Lateral: Historial -->
-    <div id="history-panel" class="fixed inset-y-0 right-0 w-[400px] bg-white shadow-2xl z-50 flex flex-col panel-hidden border-l border-slate-200">
-        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-800 text-white">
+    <div id="history-panel" class="fixed inset-y-0 right-0 w-full max-w-[400px] bg-white shadow-2xl z-50 flex flex-col panel-hidden border-l border-slate-200">
+        <div class="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-800 text-white">
             <div>
                 <h2 class="font-extrabold text-lg italic uppercase tracking-tighter">Historial</h2>
                 <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Registros guardados</p>
@@ -161,7 +192,7 @@
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
-        <div id="history-list" class="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-slate-50"></div>
+        <div id="history-list" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 custom-scrollbar bg-slate-50"></div>
     </div>
 
     <script>
@@ -187,6 +218,7 @@
         let pageLimit = 24;
         let isCartOpen = false;
         let isHistoryOpen = false;
+        let isSidebarOpen = false; // Estado del menú móvil
 
         window.onload = () => {
             lucide.createIcons();
@@ -272,6 +304,23 @@
 
         function refreshUI() { renderSidebar(); renderGrid(); renderCart(); renderHistory(); }
 
+        // Función para abrir/cerrar menú móvil
+        window.toggleSidebar = () => {
+            isSidebarOpen = !isSidebarOpen;
+            const sidebar = document.getElementById('main-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            
+            if(isSidebarOpen) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        };
+
         function setTab(t) {
             currentTab = t; currentFilterId = null;
             document.getElementById('btn-tab-p').className = t === 'P' ? 'flex-1 py-2 text-[10px] font-extrabold uppercase rounded-lg transition-all bg-white shadow-sm text-red-600' : 'flex-1 py-2 text-[10px] font-extrabold uppercase rounded-lg transition-all text-slate-400';
@@ -289,14 +338,29 @@
 
             container.innerHTML = filtered.map(([id, name]) => `
                 <div onclick="applyFilter('${id}')" class="sidebar-item px-4 py-2.5 text-[10px] font-bold flex justify-between items-center ${currentFilterId === id ? 'sidebar-active' : 'text-slate-500'}">
-                    <span class="truncate uppercase italic">${name}</span>
-                    <span class="opacity-20 font-mono text-[8px]">#${id}</span>
+                    <span class="truncate uppercase italic pr-2">${name}</span>
+                    <span class="opacity-20 font-mono text-[8px] shrink-0">#${id}</span>
                 </div>
             `).join('');
         }
 
-        function applyFilter(id) { currentFilterId = id; pageLimit = 24; renderSidebar(); renderGrid(); }
-        function clearFilters() { currentFilterId = null; searchQuery = ""; document.getElementById('search-bar').value = ""; pageLimit = 24; refreshUI(); }
+        function applyFilter(id) { 
+            currentFilterId = id; 
+            pageLimit = 24; 
+            renderSidebar(); 
+            renderGrid(); 
+            // Cerrar menú móvil al seleccionar
+            if(window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); 
+        }
+
+        function clearFilters() { 
+            currentFilterId = null; 
+            searchQuery = ""; 
+            document.getElementById('search-bar').value = ""; 
+            pageLimit = 24; 
+            refreshUI(); 
+            if(window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); 
+        }
 
         function renderGrid() {
             const q = searchQuery.toLowerCase();
@@ -312,7 +376,7 @@
             document.getElementById('pagination-box').classList.toggle('hidden', filtered.length <= pageLimit);
 
             grid.innerHTML = visible.map(i => `
-                <div class="product-card p-5 flex flex-col h-full border-2 border-transparent">
+                <div class="product-card p-4 md:p-5 flex flex-col h-full border-2 border-transparent">
                     <div class="flex-1">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-[9px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded italic">#${i.id}</span>
@@ -321,13 +385,13 @@
                         <h3 class="text-[11px] font-extrabold text-slate-800 uppercase leading-snug h-8 line-clamp-2 italic mb-4">${i.name}</h3>
                         <p class="text-[8px] font-bold text-slate-400 uppercase truncate border-l-2 border-slate-100 pl-3">${i.provName}</p>
                     </div>
-                    <div class="mt-5 pt-4 border-t border-slate-50 flex items-center justify-between gap-2">
+                    <div class="mt-4 md:mt-5 pt-4 border-t border-slate-50 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full">
                             <button onclick="adjustQty('${i.id}', -1)" class="qty-btn shrink-0"><i data-lucide="minus" class="w-3 h-3"></i></button>
                             <input type="text" id="qty-${i.id}" value="" placeholder="0" class="w-full bg-transparent border-none text-center text-xs font-black outline-none">
                             <button onclick="adjustQty('${i.id}', 1)" class="qty-btn shrink-0"><i data-lucide="plus" class="w-3 h-3"></i></button>
                         </div>
-                        <button onclick="addToCart('${i.id}')" class="bg-slate-900 text-white p-3 rounded-xl hover:bg-red-600 transition-all shadow-md active:scale-90">
+                        <button onclick="addToCart('${i.id}')" class="bg-slate-900 text-white p-3 rounded-xl hover:bg-red-600 transition-all shadow-md active:scale-90 shrink-0">
                             <i data-lucide="plus" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -358,11 +422,19 @@
         function renderCart() {
             const container = document.getElementById('cart-items');
             const badge = document.getElementById('cart-count');
+            const badgeMobile = document.getElementById('cart-count-mobile');
             const summary = document.getElementById('cart-summary');
             const clearBtn = document.getElementById('clear-cart-container');
             
+            // Actualizar contadores
             badge.innerText = CART.length;
             badge.classList.toggle('hidden', CART.length === 0);
+            
+            if (badgeMobile) {
+                badgeMobile.innerText = CART.length;
+                badgeMobile.classList.toggle('hidden', CART.length === 0);
+            }
+
             summary.innerText = `${CART.length} Artículos seleccionados`;
             clearBtn.classList.toggle('hidden', CART.length === 0);
 
@@ -375,17 +447,17 @@
             } else {
                 const sorted = [...CART].sort((a,b) => a.name.localeCompare(b.name));
                 container.innerHTML = sorted.map(i => `
-                    <div class="bg-white border border-slate-100 p-4 rounded-xl shadow-sm flex items-center gap-4">
+                    <div class="bg-white border border-slate-100 p-3 md:p-4 rounded-xl shadow-sm flex items-center gap-3 md:gap-4">
                         <div class="flex-1 overflow-hidden">
                             <h4 class="text-[10px] font-extrabold text-slate-800 uppercase italic truncate">${i.name}</h4>
                             <p class="text-[8px] font-bold text-slate-400 uppercase">Cód: ${i.id}</p>
                         </div>
-                        <div class="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-100">
-                            <button onclick="updateCartQty('${i.id}', -1)" class="w-6 h-6 flex items-center justify-center text-slate-400"><i data-lucide="minus" class="w-3 h-3"></i></button>
-                            <span class="text-[10px] font-black text-slate-700 min-w-[30px] text-center">${i.qty.toString().replace('.', ',')}</span>
-                            <button onclick="updateCartQty('${i.id}', 1)" class="w-6 h-6 flex items-center justify-center text-slate-400"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                        <div class="flex items-center gap-1.5 md:gap-2 bg-slate-50 p-1 rounded-lg border border-slate-100 shrink-0">
+                            <button onclick="updateCartQty('${i.id}', -1)" class="w-5 h-5 md:w-6 md:h-6 flex items-center justify-center text-slate-400"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                            <span class="text-[10px] font-black text-slate-700 min-w-[25px] md:min-w-[30px] text-center">${i.qty.toString().replace('.', ',')}</span>
+                            <button onclick="updateCartQty('${i.id}', 1)" class="w-5 h-5 md:w-6 md:h-6 flex items-center justify-center text-slate-400"><i data-lucide="plus" class="w-3 h-3"></i></button>
                         </div>
-                        <button onclick="removeFromCart('${i.id}')" class="text-slate-300 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <button onclick="removeFromCart('${i.id}')" class="text-slate-300 hover:text-red-500 p-1 shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </div>
                 `).join('');
             }
@@ -448,7 +520,7 @@
                             <p class="text-[10px] font-black text-slate-800">${h.date}</p>
                             <p class="text-[8px] font-bold text-slate-400 uppercase">${h.totalItems} productos</p>
                         </div>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 shrink-0">
                              <button onclick="downloadHistoryPDF(${h.id})" class="p-2 bg-slate-900 text-white rounded-lg hover:bg-red-600 transition-all">
                                 <i data-lucide="printer" class="w-4 h-4"></i>
                             </button>
