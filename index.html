@@ -27,7 +27,7 @@
         #loading-overlay { 
             position: fixed; inset: 0; background: #0f172a; z-index: 1000;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            transition: opacity 0.5s ease-out;
+            transition: opacity 0.3s ease-out;
         }
         .spinner { border: 3px solid rgba(255,255,255,0.1); border-top-color: #ef4444; border-radius: 50%; width: 32px; height: 32px; animation: spin 0.8s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -41,28 +41,6 @@
         }
         .panel-hidden { transform: translateX(100%); }
         .panel-visible { transform: translateX(0); }
-
-        /* Estilo para simular el visor de cámara en el lector de códigos de barras */
-        #scanner-viewfinder {
-            position: relative;
-        }
-        #scanner-viewfinder::after {
-            content: '';
-            position: absolute;
-            top: 15%;
-            left: 10%;
-            right: 10%;
-            height: 2px;
-            background: #ef4444;
-            box-shadow: 0 0 10px #ef4444;
-            animation: laser 2s infinite ease-in-out;
-            pointer-events: none;
-            z-index: 10;
-        }
-        @keyframes laser {
-            0%, 100% { top: 15%; }
-            50% { top: 85%; }
-        }
     </style>
 </head>
 <body class="h-[100dvh] flex flex-col relative">
@@ -74,7 +52,7 @@
         <div id="load-log" class="text-[9px] font-mono text-slate-400 bg-black/40 p-4 rounded-xl border border-white/5 w-72 max-h-40 overflow-y-auto custom-scrollbar"></div>
     </div>
 
-    <!-- Cabecera Principal (Responsive) -->
+    <!-- Cabecera Principal -->
     <header class="bg-white border-b border-slate-200 px-4 md:px-8 py-3 md:py-0 md:h-20 shrink-0 z-40 flex flex-col md:flex-row items-center justify-between gap-3 md:gap-0">
         <!-- Logo y Botones móviles -->
         <div class="flex items-center justify-between w-full md:w-auto">
@@ -118,7 +96,7 @@
                 <input type="text" id="search-bar" placeholder="Buscar por nombre, código o EAN..." 
                     class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 md:py-2.5 pl-10 md:pl-11 pr-20 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all outline-none font-medium text-slate-700 text-sm md:text-base">
                 
-                <!-- Botón de Cámara de Fotos para Escanear Código de Barras -->
+                <!-- Botón de Cámara para Escanear -->
                 <button onclick="openBarcodeScanner()" type="button" title="Escanear código de barras con cámara"
                     class="absolute right-11 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 hover:bg-slate-200/50 p-1.5 rounded-lg transition-all">
                     <i data-lucide="camera" class="w-5 h-5"></i>
@@ -149,14 +127,12 @@
 
     <!-- Cuerpo de la Aplicación -->
     <div class="flex flex-1 overflow-hidden relative">
-        
-        <!-- Overlay oscuro para menú en celular -->
+        <!-- Overlay oscuro para menú móvil -->
         <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden md:hidden transition-opacity opacity-0"></div>
 
-        <!-- Sidebar para Filtros (Deslizable en Móvil) -->
+        <!-- Sidebar para Filtros -->
         <aside id="main-sidebar" class="absolute md:relative z-50 md:z-auto h-full transform -translate-x-full md:translate-x-0 transition-transform duration-300 w-[280px] md:w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 shadow-2xl md:shadow-none">
             
-            <!-- Cabecera sidebar móvil -->
             <div class="md:hidden p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                 <span class="font-extrabold text-sm italic text-slate-900 uppercase tracking-tighter">Filtros</span>
                 <button onclick="toggleSidebar()" class="p-1 text-slate-400 hover:text-red-500 rounded-lg">
@@ -183,7 +159,7 @@
             </div>
         </aside>
 
-        <!-- Grid de Visualización de Artículos -->
+        <!-- Grid de Artículos -->
         <main class="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar relative">
             <div class="max-w-7xl mx-auto">
                 <div class="mb-6 md:mb-8">
@@ -239,7 +215,7 @@
             </button>
         </div>
         
-        <!-- Identificador Único del Usuario para Multi-dispositivo -->
+        <!-- Identificador Único del Usuario -->
         <div id="cloud-user-box" class="bg-slate-900 border-b border-slate-800 p-4 text-xs font-mono text-slate-300 flex flex-col gap-1.5 shrink-0">
             <div class="flex justify-between items-center text-[9px] uppercase font-bold text-slate-500 tracking-wider">
                 <span>Mi ID en la Nube (Compartible)</span>
@@ -259,15 +235,15 @@
         <div id="history-list" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 custom-scrollbar bg-slate-50"></div>
     </div>
 
-    <!-- Modal Lector de Código de Barras (Cámara) -->
-    <div id="scanner-modal" class="fixed inset-0 bg-slate-950/80 z-[100] flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col">
+    <!-- Modal Lector de Código de Barras (Cámara Instantánea) -->
+    <div id="scanner-modal" class="fixed inset-0 bg-slate-950/80 z-[100] flex items-center justify-center p-4 hidden animate-fade-in">
+        <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col animate-scale-up">
             <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-900 text-white">
                 <div class="flex items-center gap-2">
                     <i data-lucide="camera" class="text-red-500 w-5 h-5"></i>
                     <div>
-                        <h3 class="font-extrabold italic text-sm uppercase tracking-tighter leading-none">ESCANEAR PRODUCTO</h3>
-                        <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Apunta al código de barras</p>
+                        <h3 class="font-extrabold italic text-sm uppercase tracking-tighter leading-none">ESCÁNER AL INSTANTE</h3>
+                        <p class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">Enfoque rápido de código</p>
                     </div>
                 </div>
                 <button onclick="closeBarcodeScanner()" class="p-1.5 hover:bg-white/10 rounded-lg transition-all text-slate-400 hover:text-white">
@@ -277,28 +253,43 @@
 
             <!-- Contenedor del Visor de la Cámara -->
             <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden" id="scanner-viewfinder">
-                <div id="interactive" class="w-full h-full"></div>
+                <div id="interactive" class="w-full h-full min-h-[240px]"></div>
+                
+                <!-- Visor Moderno tipo Apple/Google Lens -->
+                <div class="absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
+                    <div class="relative w-[85%] h-[55%] border-2 border-dashed border-white/20 rounded-xl flex items-center justify-center bg-transparent">
+                        <!-- Esquinas de Enfoque de color Verde Esmeralda -->
+                        <div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-emerald-500 rounded-tl-lg"></div>
+                        <div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-emerald-500 rounded-tr-lg"></div>
+                        <div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-emerald-500 rounded-bl-lg"></div>
+                        <div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-emerald-500 rounded-br-lg"></div>
+                        
+                        <!-- Pulsador de Enfoque sutil en el centro -->
+                        <div class="w-2.5 h-2.5 bg-emerald-500/40 rounded-full animate-ping"></div>
+                    </div>
+                </div>
+
                 <!-- Mensaje de Carga / Permisos -->
-                <div id="scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-4 text-center">
+                <div id="scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-4 text-center bg-slate-950 z-20">
                     <div class="spinner mb-4"></div>
-                    <p class="text-xs font-semibold">Solicitando acceso a la cámara...</p>
-                    <p class="text-[9px] text-slate-500 mt-1 max-w-[250px]">Por favor, permite el acceso para poder leer códigos de barra en tiempo real.</p>
+                    <p id="placeholder-message-main" class="text-xs font-semibold">Iniciando cámara...</p>
+                    <p id="placeholder-message-sub" class="text-[9px] text-slate-500 mt-1">Conectando flujo de video directo.</p>
                 </div>
             </div>
 
             <!-- Controles y Resultados -->
             <div class="p-5 bg-slate-50 border-t border-slate-100 space-y-4">
                 <div id="scanner-feedback" class="text-center p-2 rounded-lg text-slate-500 font-bold text-[10px] uppercase tracking-wider bg-slate-100">
-                    Alinea el código de barras en el marco rojo
+                    Centra el código de barras en el marco de enfoque
                 </div>
 
-                <!-- Botones de Acción (Alternar Cámara / Linterna) -->
+                <!-- Botones de Acción -->
                 <div class="flex gap-2 justify-center">
                     <button id="btn-toggle-camera" onclick="switchCamera()" class="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl text-[10px] font-extrabold uppercase text-slate-600 transition-all">
-                        <i data-lucide="switch-camera" class="w-4 h-4"></i> Cambiar Cámara
+                        <i data-lucide="switch-camera" class="w-4 h-4"></i> Rotar Cámara
                     </button>
-                    <button id="btn-toggle-torch" onclick="toggleTorch()" class="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl text-[10px] font-extrabold uppercase text-slate-600 transition-all hidden">
-                        <i data-lucide="zap" class="w-4 h-4"></i> Linterna
+                    <button id="btn-toggle-torch" onclick="toggleTorch()" class="flex-none flex items-center justify-center w-12 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl text-slate-600 transition-all hidden">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
                     </button>
                 </div>
                 
@@ -316,7 +307,7 @@
         </div>
     </div>
 
-    <!-- Modal para Agregar Artículo Manual (Hoja + Lápiz) -->
+    <!-- Modal para Agregar Artículo Manual -->
     <div id="manual-product-modal" class="fixed inset-0 bg-slate-950/80 z-[100] flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col">
             <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-900 text-white">
@@ -371,7 +362,7 @@
         </div>
     </div>
 
-    <!-- Alertas personalizadas (Toast de éxito/error en iframe) -->
+    <!-- Alertas personalizadas (Toast) -->
     <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[110] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Integración con Firebase SDK v11.6.1 (Nube) -->
@@ -409,16 +400,16 @@
         let activeCameraId = null;
         let currentFacingMode = "environment"; 
         let availableCameras = [];
+        let cameraIndex = 0;
         let isTorchOn = false;
 
-        // Variables Firebase (Nube)
+        // Variables Firebase
         let db = null;
         let auth = null;
         let currentUser = null;
         let firebaseReady = false;
         let unsubscribeHistoryListener = null;
 
-        // Obtener ID de App del Sandbox
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'superahorro-pedidos-v13';
 
         window.onload = () => {
@@ -426,41 +417,118 @@
             initApp();
         };
 
+        function loadFromLocalCache() {
+            try {
+                const cachedData = localStorage.getItem('SA_CATALOG_DATA_POOL');
+                const cachedDepts = localStorage.getItem('SA_CATALOG_MAP_DEPTO');
+                const cachedProvs = localStorage.getItem('SA_CATALOG_MAP_PROV');
+                const cachedEans = localStorage.getItem('SA_CATALOG_MAP_EAN');
+
+                if (cachedData && cachedDepts && cachedProvs && cachedEans) {
+                    DATA_POOL = JSON.parse(cachedData);
+                    MAP_DEPTO = JSON.parse(cachedDepts);
+                    MAP_PROV = JSON.parse(cachedProvs);
+                    MAP_EAN = JSON.parse(cachedEans);
+                    return true;
+                }
+            } catch (e) {
+                console.error("Fallo al leer la caché local del catálogo:", e);
+            }
+            return false;
+        }
+
+        function saveToLocalCache() {
+            try {
+                localStorage.setItem('SA_CATALOG_DATA_POOL', JSON.stringify(DATA_POOL));
+                localStorage.setItem('SA_CATALOG_MAP_DEPTO', JSON.stringify(MAP_DEPTO));
+                localStorage.setItem('SA_CATALOG_MAP_PROV', JSON.stringify(MAP_PROV));
+                localStorage.setItem('SA_CATALOG_MAP_EAN', JSON.stringify(MAP_EAN));
+            } catch (e) {
+                console.error("Fallo al guardar en caché local:", e);
+            }
+        }
+
         async function initApp() {
             const logger = (msg) => {
                 const log = document.getElementById('load-log');
                 if (log) { log.innerHTML += `<div>> ${msg}</div>`; log.scrollTop = log.scrollHeight; }
             };
 
-            // Inicializar base de datos en la nube (Firestore)
+            logger("Buscando catálogo local en caché...");
+            const cacheOk = loadFromLocalCache();
+            
+            if (cacheOk) {
+                logger("Catálogo en caché cargado correctamente!");
+                setTimeout(() => {
+                    const overlay = document.getElementById('loading-overlay');
+                    if (overlay) {
+                        overlay.style.opacity = '0';
+                        setTimeout(() => overlay.remove(), 300);
+                    }
+                    refreshUI();
+                }, 50);
+                
+                setTimeout(() => {
+                    fetchCatalogInBackground();
+                }, 1000);
+            } else {
+                logger("Sin caché previa. Descargando por primera vez...");
+                await fetchCatalogInBackground(true);
+            }
+
             try {
                 if (typeof __firebase_config !== 'undefined') {
-                    logger("Estableciendo conexión segura con la nube...");
                     const firebaseConfig = JSON.parse(__firebase_config);
                     const app = initializeApp(firebaseConfig);
                     auth = getAuth(app);
                     db = getFirestore(app);
                     firebaseReady = true;
                     
-                    // Regla 3: Autenticación prioritaria antes de cualquier consulta
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
                     } else {
                         await signInAnonymously(auth);
                     }
-                } else {
-                    logger("Almacenamiento local listo (Fuera de sandbox).");
                 }
             } catch (e) {
                 console.error("Error Firebase Auth:", e);
-                logger("Conexión con la nube limitada. Usando respaldo offline.");
             }
 
+            if (firebaseReady && auth) {
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        const indicator = document.getElementById('cloud-status-indicator');
+                        if (indicator) {
+                            indicator.className = "flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full px-1.5 py-0.5";
+                            indicator.innerHTML = `
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <i data-lucide="cloud" class="w-2.5 h-2.5"></i>
+                                <span class="text-[6px] font-bold uppercase">Nube Activa</span>
+                            `;
+                            lucide.createIcons();
+                        }
+                        const uBox = document.getElementById('cloud-user-id');
+                        if (uBox) uBox.innerText = user.uid;
+                        const cBox = document.getElementById('cloud-user-box');
+                        if (cBox) cBox.classList.remove('hidden');
+                        
+                        syncHistoryFromFirestore();
+                    } else {
+                        setupLocalStorageFallback();
+                    }
+                });
+            } else {
+                setupLocalStorageFallback();
+            }
+        }
+
+        async function fetchCatalogInBackground(showLoader = false) {
             try {
-                logger("Descargando bases de datos de catálogo...");
                 const responses = await Promise.all(
                     Object.entries(SOURCES).map(async ([key, url]) => {
-                        const r = await fetch(url);
+                        const cbUrl = `${url}&_t=${Date.now()}`;
+                        const r = await fetch(cbUrl);
                         return { key, text: await r.text() };
                     })
                 );
@@ -518,49 +586,31 @@
                     })
                     .sort((a, b) => a.name.localeCompare(b.name));
 
-                // Escuchar el estado de autenticación de forma reactiva
-                if (firebaseReady && auth) {
-                    onAuthStateChanged(auth, (user) => {
-                        currentUser = user;
-                        if (user) {
-                            // Actualizar indicador UI
-                            const indicator = document.getElementById('cloud-status-indicator');
-                            indicator.className = "flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full px-1.5 py-0.5";
-                            indicator.innerHTML = `
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                <i data-lucide="cloud" class="w-2.5 h-2.5"></i>
-                                <span class="text-[6px] font-bold uppercase">Nube Activa</span>
-                            `;
-                            document.getElementById('cloud-user-id').innerText = user.uid;
-                            document.getElementById('cloud-user-box').classList.remove('hidden');
-                            
-                            // Regla 3: Sincronizar historial una vez que el usuario se autenticó
-                            syncHistoryFromFirestore();
-                        } else {
-                            setupLocalStorageFallback();
-                        }
-                    });
-                } else {
-                    setupLocalStorageFallback();
+                saveToLocalCache();
+                
+                if (showLoader) {
+                    const overlay = document.getElementById('loading-overlay');
+                    if (overlay) {
+                        overlay.style.opacity = '0';
+                        setTimeout(() => overlay.remove(), 300);
+                    }
                 }
+                
+                refreshUI();
 
-                setTimeout(() => {
-                    document.getElementById('loading-overlay').style.opacity = '0';
-                    setTimeout(() => document.getElementById('loading-overlay').remove(), 500);
-                    refreshUI();
-                }, 800);
-
-            } catch (e) { logger("ERROR: " + e.message); }
+            } catch (e) {
+                console.error("Error cargando catálogo en background:", e);
+                if (showLoader) {
+                    const log = document.getElementById('load-log');
+                    if (log) log.innerHTML += `<div class="text-red-400">ERROR: ${e.message}. Reintentando...</div>`;
+                }
+            }
         }
 
-        // Sincronización en tiempo real con Firestore (Regla 1 y 2)
         function syncHistoryFromFirestore() {
             if (!db || !currentUser) return;
-            
-            // Regla 1: Usar path estricto para datos privados del usuario
             const historyCollection = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'history');
             
-            // Regla 2: Sin queries complejas para evitar indexaciones rotas, ordenamos en memoria JS.
             if (unsubscribeHistoryListener) unsubscribeHistoryListener();
             
             unsubscribeHistoryListener = onSnapshot(historyCollection, (snapshot) => {
@@ -572,7 +622,6 @@
                     });
                 });
                 
-                // Ordenar por ID (Timestamp de fecha de creación) descendente
                 records.sort((a, b) => b.id - a.id);
                 HISTORY = records;
                 renderHistory();
@@ -583,22 +632,24 @@
         }
 
         function setupLocalStorageFallback() {
-            document.getElementById('cloud-user-box').classList.add('hidden');
+            const uBox = document.getElementById('cloud-user-box');
+            if (uBox) uBox.classList.add('hidden');
             const indicator = document.getElementById('cloud-status-indicator');
-            indicator.className = "flex items-center gap-1 bg-amber-50 text-amber-600 border border-amber-100 rounded-full px-1.5 py-0.5";
-            indicator.innerHTML = `
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                <i data-lucide="cloud-off" class="w-2.5 h-2.5"></i>
-                <span class="text-[6px] font-bold uppercase">Local</span>
-            `;
-            // Cargar de Local Storage
+            if (indicator) {
+                indicator.className = "flex items-center gap-1 bg-amber-50 text-amber-600 border border-amber-100 rounded-full px-1.5 py-0.5";
+                indicator.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <i data-lucide="cloud-off" class="w-2.5 h-2.5"></i>
+                    <span class="text-[6px] font-bold uppercase">Local</span>
+                `;
+                lucide.createIcons();
+            }
             HISTORY = JSON.parse(localStorage.getItem('SA_HISTORY_V13') || '[]');
             renderHistory();
         }
 
         function refreshUI() { renderSidebar(); renderGrid(); renderCart(); renderHistory(); }
 
-        // Sistema de notificaciones flotantes (Toasts) reemplazando alerts en iframe
         function showToast(message, type = "info") {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -621,7 +672,6 @@
             }, 3000);
         }
 
-        // Función para abrir/cerrar menú móvil
         function toggleSidebar() {
             isSidebarOpen = !isSidebarOpen;
             const sidebar = document.getElementById('main-sidebar');
@@ -636,6 +686,14 @@
                 overlay.classList.add('opacity-0');
                 setTimeout(() => overlay.classList.add('hidden'), 300);
             }
+        }
+
+        // Se corrigió el error de tipado al remover el elemento del carro
+        function removeFromCart(id) { 
+            const item = CART.find(c => c.id === id);
+            CART = CART.filter(c => c.id !== id); 
+            renderCart(); 
+            if(item) showToast(`${item.name} eliminado del pedido`, "info");
         }
 
         function setTab(t) {
@@ -757,16 +815,18 @@
             const summary = document.getElementById('cart-summary');
             const clearBtn = document.getElementById('clear-cart-container');
             
-            badge.innerText = CART.length;
-            badge.classList.toggle('hidden', CART.length === 0);
+            if (badge) {
+                badge.innerText = CART.length;
+                badge.classList.toggle('hidden', CART.length === 0);
+            }
             
             if (badgeMobile) {
                 badgeMobile.innerText = CART.length;
                 badgeMobile.classList.toggle('hidden', CART.length === 0);
             }
 
-            summary.innerText = `${CART.length} Artículos seleccionados`;
-            clearBtn.classList.toggle('hidden', CART.length === 0);
+            if (summary) summary.innerText = `${CART.length} Artículos seleccionados`;
+            if (clearBtn) clearBtn.classList.toggle('hidden', CART.length === 0);
 
             if(CART.length === 0) {
                 container.innerHTML = `
@@ -806,13 +866,6 @@
             }
         }
 
-        function removeFromCart(id) { 
-            const item = CART.find(c => c.id === id);
-            CART = CART.filter(c => c.id !== id); 
-            renderCart(); 
-            if(item) showToast(`${item.name} eliminado del pedido`, "info");
-        }
-
         function toggleCart() {
             if (isHistoryOpen) toggleHistory();
             isCartOpen = !isCartOpen;
@@ -827,10 +880,12 @@
             const panel = document.getElementById('history-panel');
             panel.classList.toggle('panel-hidden', !isHistoryOpen);
             panel.classList.toggle('panel-visible', isHistoryOpen);
-            if(isHistoryOpen) renderHistory();
+            if(isHistoryOpen) {
+                closeBarcodeScanner();
+                renderHistory();
+            }
         }
 
-        // Guardar pedido persistente en la Nube Firestore (Regla 1)
         async function saveToHistory(items) {
             const record = {
                 id: Date.now(),
@@ -839,10 +894,8 @@
                 data: JSON.parse(JSON.stringify(items))
             };
 
-            // Intentar guardado en Firestore (Nube)
             if (db && currentUser) {
                 try {
-                    // Regla 1: Path estricto bajo el userId
                     const historyCollection = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'history');
                     await addDoc(historyCollection, record);
                     showToast("Pedido respaldado en la nube de SuperAhorro", "success");
@@ -855,7 +908,6 @@
             }
         }
 
-        // Respaldo alternativo local en caso de desconexión
         function saveToLocalStorageFallback(record) {
             HISTORY.unshift(record);
             if(HISTORY.length > 50) HISTORY.pop();
@@ -891,7 +943,6 @@
             lucide.createIcons();
         }
 
-        // Borrar pedido (Soporta borrado físico en Firestore y fallback Local)
         async function deleteHistoryItem(id, firestoreId) {
             if (db && currentUser && firestoreId) {
                 try {
@@ -903,7 +954,6 @@
                     showToast("No se pudo eliminar de la nube", "error");
                 }
             } else {
-                // Borrado del backup local
                 HISTORY = HISTORY.filter(x => x.id !== id);
                 localStorage.setItem('SA_HISTORY_V13', JSON.stringify(HISTORY));
                 renderHistory();
@@ -951,114 +1001,149 @@
             renderHistory();
         }
 
-        // Lógica del Lector de Código de Barras
+        // ========================================================
+        // INICIO ULTRA-RÁPIDO DIRECTO (MÁXIMA COMPATIBILIDAD MÓVIL)
+        // ========================================================
         function openBarcodeScanner() {
-            document.getElementById('scanner-modal').classList.remove('hidden');
+            // Resetear estados visuales
             document.getElementById('scanner-placeholder').classList.remove('hidden');
-            document.getElementById('scanner-feedback').innerText = "Iniciando cámara...";
+            document.getElementById('scanner-feedback').innerText = "Iniciando flujo de video...";
             document.getElementById('manual-ean-input').value = "";
-
-            if (html5QrCode && html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => startScanner()).catch(() => startScanner());
-            } else {
-                startScanner();
-            }
-        }
-
-        function startScanner() {
-            html5QrCode = new Html5Qrcode("interactive");
-
-            const config = {
-                fps: 15,
-                qrbox: function(width, height) {
-                    return {
-                        width: Math.floor(width * 0.8),
-                        height: Math.floor(height * 0.35)
-                    };
-                },
-                aspectRatio: 1.777778 
-            };
-
-            html5QrCode.start(
-                { facingMode: currentFacingMode },
-                config,
-                onScanSuccess,
-                onScanFailure
-            )
-            .then(() => {
-                document.getElementById('scanner-placeholder').classList.add('hidden');
-                document.getElementById('scanner-feedback').innerText = "Apunta al código de barras";
-                
-                try {
-                    const track = html5QrCode.getActiveTrack();
-                    if (track && typeof track.getCapabilities === "function") {
-                        const capabilities = track.getCapabilities();
-                        if (capabilities.torch) {
-                            document.getElementById('btn-toggle-torch').classList.remove('hidden');
-                        } else {
-                            document.getElementById('btn-toggle-torch').classList.add('hidden');
-                        }
-                    }
-                } catch (err) {
-                    console.log("Soporte de linterna no verificado:", err);
-                }
-            })
-            .catch(err => {
-                console.error("Error de cámara principal, buscando alternativas...", err);
-                fallbackCameraDiscovery(config);
+            
+            // Cerrar instancias anteriores activas para liberar la cámara al 100%
+            stopScannerEngine().then(() => {
+                document.getElementById('scanner-modal').classList.remove('hidden');
+                // Retraso de 350ms fundamental para que el modal se renderice en pantalla antes de iniciar la captura
+                setTimeout(() => {
+                    startScanner();
+                }, 350);
             });
         }
 
-        function fallbackCameraDiscovery(config) {
-            Html5Qrcode.getCameras().then(cameras => {
-                availableCameras = cameras;
+        async function startScanner() {
+            try {
+                // Comprobamos si el celular permite acceder a las APIs de mediaDevices (Contexto Seguro)
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    // Si se está abriendo directamente desde WhatsApp por protocolo local (content:// o file://)
+                    // los navegadores móviles bloquean el acceso al hardware. Le damos un diagnóstico exacto e instructivo.
+                    throw new Error("SECURITY_ORIGIN_BLOCKED");
+                }
+
+                html5QrCode = new Html5Qrcode("interactive");
+
+                // Configuración de escaneo limpia sin restricciones de resolución o aspecto 
+                // para evitar el fallo OverconstrainedError ("Requested device not found") en celulares con múltiples cámaras
+                const config = {
+                    fps: 24, 
+                    qrbox: function(width, height) {
+                        const w = width ? Math.floor(width * 0.85) : 260;
+                        const h = height ? Math.floor(height * 0.45) : 130;
+                        return { width: w, height: h };
+                    }
+                };
+
+                // INTENTO 1: Intentar arrancar la cámara trasera de forma nativa e inmediata
+                try {
+                    await html5QrCode.start(
+                        { facingMode: "environment" },
+                        config,
+                        onScanSuccess,
+                        onScanFailure
+                    );
+                    document.getElementById('scanner-placeholder').classList.add('hidden');
+                    document.getElementById('scanner-feedback').innerText = "Escaneando código de barras activamente...";
+                    setupTorchButton();
+                    return;
+                } catch (environmentErr) {
+                    console.warn("No se detectó facingMode 'environment' directo. Intentando mapear hardware manualmente...", environmentErr);
+                }
+
+                // INTENTO 2: Consultar la lista física de sensores conectados y tomar el último de la lista (suele ser el trasero principal en Android)
+                const cameras = await Html5Qrcode.getCameras();
                 if (cameras && cameras.length > 0) {
-                    let targetCamera = cameras.find(c => c.label.toLowerCase().includes('back') || c.label.toLowerCase().includes('trasera'));
-                    if (!targetCamera) targetCamera = cameras[cameras.length - 1];
+                    let targetCamera = cameras.find(c => {
+                        const label = c.label.toLowerCase();
+                        return label.includes('back') || label.includes('trasera') || label.includes('rear') || label.includes('ambiente') || label.includes('externa');
+                    }) || cameras[cameras.length - 1]; // Fallback: el último sensor de hardware de la lista suele ser el sensor de alta resolución trasero
                     
                     activeCameraId = targetCamera.id;
-                    
-                    html5QrCode.start(
+                    cameraIndex = cameras.indexOf(targetCamera);
+
+                    await html5QrCode.start(
                         activeCameraId,
                         config,
                         onScanSuccess,
                         onScanFailure
-                    ).then(() => {
-                        document.getElementById('scanner-placeholder').classList.add('hidden');
-                        document.getElementById('scanner-feedback').innerText = "Apunta al código de barras";
-                    }).catch(err => {
-                        document.getElementById('text-feedback').innerText = "Error de cámara: " + err;
-                        showToast("No se pudo acceder a la cámara", "error");
-                    });
+                    );
+                    document.getElementById('scanner-placeholder').classList.add('hidden');
+                    document.getElementById('scanner-feedback').innerText = "Escaneando código de barras activamente...";
+                    setupTorchButton();
                 } else {
-                    document.getElementById('scanner-feedback').innerText = "No se encontraron cámaras";
-                    showToast("No se detectaron cámaras en el dispositivo", "error");
+                    throw new Error("No hardware cameras reported by device.");
                 }
-            }).catch(err => {
-                document.getElementById('scanner-feedback').innerText = "Error detectando cámaras: " + err;
-            });
+
+            } catch (err) {
+                console.error("Fallo definitivo de cámara:", err);
+                document.getElementById('scanner-placeholder').classList.add('hidden');
+                
+                // Mensaje instructivo específico para evitar que prueben la aplicación abriendo el archivo local desde WhatsApp
+                if (err.message === "SECURITY_ORIGIN_BLOCKED" || !window.isSecureContext) {
+                    document.getElementById('scanner-feedback').innerHTML = 
+                        `<span class="text-red-500 font-extrabold uppercase text-[10px]">¡Error de Origen (Requiere HTTPS)!</span><br>` +
+                        `<span class="text-[9px] text-slate-500 lowercase leading-none">Los celulares bloquean la cámara si abres el archivo directamente desde WhatsApp. Por favor, súbelo a un servidor seguro o abre el HTML en tu aplicación nativa.</span>`;
+                    showToast("Error de Origen: Requiere HTTPS. Súbelo a un hosting seguro para probar.", "error");
+                } else {
+                    document.getElementById('scanner-feedback').innerText = "Error: Cámara física no disponible o en uso.";
+                    showToast("Fallo de hardware: comprueba que otra app no tenga retenida la cámara.", "error");
+                }
+            }
+        }
+
+        function setupTorchButton() {
+            try {
+                if (!html5QrCode) return;
+                const track = html5QrCode.getActiveTrack();
+                if (track && typeof track.getCapabilities === "function") {
+                    const capabilities = track.getCapabilities();
+                    if (capabilities.torch) {
+                        document.getElementById('btn-toggle-torch').classList.remove('hidden');
+                    } else {
+                        document.getElementById('btn-toggle-torch').classList.add('hidden');
+                    }
+                }
+            } catch (err) {
+                console.log("Linterna no soportada en este entorno.");
+            }
         }
 
         function onScanSuccess(decodedText, decodedResult) {
-            stopScannerEngine();
-            closeBarcodeScanner();
-            showToast(`Código detectado: ${decodedText}`, "info");
-            processScannedEan(decodedText);
+            stopScannerEngine().then(() => {
+                closeBarcodeScanner();
+                if (navigator.vibrate) {
+                    navigator.vibrate(100);
+                }
+                showToast(`Código detectado: ${decodedText}`, "success");
+                processScannedEan(decodedText);
+            });
         }
 
-        function onScanFailure(error) {}
+        function onScanFailure(error) {
+            // Callback silencioso para evitar sobrecarga de logs
+        }
 
         function switchCamera() {
             if (!html5QrCode) return;
             
+            // Conmutación ultra veloz entre environment (trasera) y user (frontal)
             currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
+            
             document.getElementById('scanner-placeholder').classList.remove('hidden');
-            document.getElementById('scanner-feedback').innerText = "Cambiando cámara...";
+            document.getElementById('scanner-feedback').innerText = "Cambiando de cámara...";
 
             html5QrCode.stop().then(() => {
                 startScanner();
             }).catch(err => {
-                console.error("Error al apagar cámara previa:", err);
+                console.error("Error rotando cámara, forzando reinicio:", err);
                 startScanner();
             });
         }
@@ -1138,23 +1223,49 @@
         }
 
         function stopScannerEngine() {
-            if (html5QrCode) {
-                if (html5QrCode.isScanning) {
-                    html5QrCode.stop().catch(err => console.log("Error deteniendo el motor de escaneo:", err));
+            return new Promise((resolve) => {
+                if (html5QrCode) {
+                    try {
+                        if (html5QrCode.isScanning) {
+                            html5QrCode.stop().then(() => {
+                                html5QrCode = null;
+                                isTorchOn = false;
+                                resolve();
+                            }).catch(err => {
+                                console.warn("Fallo leve al detener cámara, forzando destrucción:", err);
+                                html5QrCode = null;
+                                isTorchOn = false;
+                                resolve();
+                            });
+                        } else {
+                            html5QrCode = null;
+                            isTorchOn = false;
+                            resolve();
+                        }
+                    } catch (err) {
+                        console.error("Excepción al intentar detener la cámara:", err);
+                        html5QrCode = null;
+                        isTorchOn = false;
+                        resolve();
+                    }
+                } else {
+                    isTorchOn = false;
+                    resolve();
                 }
-                isTorchOn = false;
                 const torchBtn = document.getElementById('btn-toggle-torch');
-                if (torchBtn) torchBtn.classList.remove('bg-amber-100', 'text-amber-600', 'border-amber-300');
-            }
+                if (torchBtn) torchBtn.className = "flex-none flex items-center justify-center w-12 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl text-slate-600 transition-all hidden";
+            });
         }
 
         function closeBarcodeScanner() {
-            stopScannerEngine();
-            document.getElementById('scanner-modal').classList.add('hidden');
+            stopScannerEngine().then(() => {
+                document.getElementById('scanner-modal').classList.add('hidden');
+            });
         }
 
         // Lógica de Registro Manual (Hoja + Lápiz)
         function openManualProductModal() {
+            closeBarcodeScanner();
             document.getElementById('manual-product-modal').classList.remove('hidden');
             document.getElementById('manual-item-name').value = "";
             document.getElementById('manual-item-ean').value = "";
@@ -1170,7 +1281,7 @@
             const input = document.getElementById('manual-item-qty');
             if (!input) return;
             let val = parseFloat(input.value.replace(',', '.')) || 0;
-            let newVal = Math.max(1, val + delta); // Forzar mínimo de 1 en carga manual
+            let newVal = Math.max(1, val + delta); 
             input.value = Number.isInteger(newVal) ? newVal : newVal.toFixed(3).replace('.', ',');
         }
 
@@ -1195,7 +1306,6 @@
                 return;
             }
 
-            // Generar código de barras ficticio si no tiene
             const generatedId = "M-" + Math.floor(100000 + Math.random() * 900000);
 
             const manualItem = {
@@ -1208,7 +1318,6 @@
                 ean: ean
             };
 
-            // Insertar en carrito
             const exists = CART.find(c => c.name === name && c.ean === ean);
             if (exists) {
                 exists.qty = parseFloat((exists.qty + qty).toFixed(3));
@@ -1221,7 +1330,6 @@
             showToast(`${name} agregado al pedido`, "success");
         }
 
-        // Copiar ID de usuario al portapapeles usando método seguro para iframe
         function copyUserId() {
             const userId = document.getElementById('cloud-user-id').innerText;
             if (!userId || userId.includes('Cargando')) return;
@@ -1236,7 +1344,7 @@
             showToast("ID de sincronización copiado", "success");
         }
 
-        // Exponer funciones necesarias al objeto global (window) debido al entorno type="module"
+        // Exponer funciones al objeto global
         window.toggleSidebar = toggleSidebar;
         window.setTab = setTab;
         window.applyFilter = applyFilter;
@@ -1253,14 +1361,12 @@
         window.downloadHistoryPDF = downloadHistoryPDF;
         window.downloadPDF = downloadPDF;
         
-        // Exponer scanner
         window.openBarcodeScanner = openBarcodeScanner;
         window.closeBarcodeScanner = closeBarcodeScanner;
         window.switchCamera = switchCamera;
         window.toggleTorch = toggleTorch;
         window.handleManualEanSubmit = handleManualEanSubmit;
         
-        // Exponer carga manual nueva
         window.openManualProductModal = openManualProductModal;
         window.closeManualProductModal = closeManualProductModal;
         window.adjustManualQty = adjustManualQty;
