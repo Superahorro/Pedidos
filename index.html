@@ -339,13 +339,23 @@
                         class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition-all">
                 </div>
 
-                <!-- Selector de Cantidad -->
-                <div class="space-y-1">
-                    <label class="text-[9px] font-black uppercase text-slate-400 tracking-wider">Cantidad a Pedir *</label>
-                    <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                        <button onclick="adjustManualQty(-1)" class="qty-btn shrink-0 bg-white shadow-sm"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
-                        <input type="text" id="manual-item-qty" value="1" class="w-full bg-transparent border-none text-center text-sm font-black outline-none text-slate-800">
-                        <button onclick="adjustManualQty(1)" class="qty-btn shrink-0 bg-white shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+                <!-- Selector de Cantidades independientes -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black uppercase text-slate-400 tracking-wider">Cant. Unidades *</label>
+                        <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                            <button onclick="adjustManualQty('U', -1)" class="qty-btn shrink-0 bg-white shadow-sm"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+                            <input type="text" id="manual-item-qty-u" value="0" class="w-full bg-transparent border-none text-center text-sm font-black outline-none text-slate-800">
+                            <button onclick="adjustManualQty('U', 1)" class="qty-btn shrink-0 bg-white shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black uppercase text-slate-400 tracking-wider">Cant. Packs / Cajas *</label>
+                        <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                            <button onclick="adjustManualQty('P', -1)" class="qty-btn shrink-0 bg-white shadow-sm"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+                            <input type="text" id="manual-item-qty-p" value="0" class="w-full bg-transparent border-none text-center text-sm font-black outline-none text-slate-800">
+                            <button onclick="adjustManualQty('P', 1)" class="qty-btn shrink-0 bg-white shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -395,6 +405,9 @@
         let isCartOpen = false;
         let isHistoryOpen = false;
         let isSidebarOpen = false; 
+
+        // Diccionario de tipos de unidad seleccionados por tarjeta de producto ('U' = Unidades, 'P' = Packs)
+        let cardUnitTypes = {}; 
 
         // Variables para el control de la cámara/escáner
         let html5QrCode = null;
@@ -736,6 +749,23 @@
             if(window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); 
         }
 
+        // Cambiar el tipo de unidad activa por producto
+        function setCardUnitType(id, type) {
+            cardUnitTypes[id] = type;
+            const btnU = document.getElementById(`unit-u-${id}`);
+            const btnP = document.getElementById(`unit-p-${id}`);
+            
+            if (btnU && btnP) {
+                if (type === 'U') {
+                    btnU.className = "flex-1 py-1 text-[9px] font-bold uppercase rounded-md transition-all bg-white text-slate-800 shadow-sm flex items-center justify-center gap-1";
+                    btnP.className = "flex-1 py-1 text-[9px] font-bold uppercase rounded-md transition-all text-slate-400 flex items-center justify-center gap-1";
+                } else {
+                    btnU.className = "flex-1 py-1 text-[9px] font-bold uppercase rounded-md transition-all text-slate-400 flex items-center justify-center gap-1";
+                    btnP.className = "flex-1 py-1 text-[9px] font-bold uppercase rounded-md transition-all bg-white text-slate-800 shadow-sm flex items-center justify-center gap-1";
+                }
+            }
+        }
+
         // Renderizado del Grid
         function renderGrid() {
             const q = searchQuery.toLowerCase();
@@ -759,17 +789,33 @@
                     </div>
                 `;
             } else {
-                grid.innerHTML = visible.map(i => `
+                grid.innerHTML = visible.map(i => {
+                    const activeUnit = cardUnitTypes[i.id] || 'U';
+                    const uActiveClasses = activeUnit === 'U' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400';
+                    const pActiveClasses = activeUnit === 'P' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400';
+
+                    return `
                     <div id="card-${i.id}" class="product-card p-4 md:p-5 flex flex-col h-full border-2 border-transparent">
                         <div class="flex-1">
                             <div class="flex justify-between items-start mb-2">
                                 <span class="text-[9px] font-black bg-slate-100 text-slate-500 px-2 py-0.5 rounded italic">#${i.id}</span>
                                 <span class="text-[9px] font-black text-red-500 bg-red-50 px-2 py-0.5 rounded border border-red-100">${i.ean}</span>
                             </div>
-                            <h3 class="text-[11px] font-extrabold text-slate-800 uppercase leading-snug h-8 line-clamp-2 italic mb-4">${i.name}</h3>
-                            <p class="text-[8px] font-bold text-slate-400 uppercase truncate border-l-2 border-slate-100 pl-3">${i.provName}</p>
+                            <h3 class="text-[11px] font-extrabold text-slate-800 uppercase leading-snug h-8 line-clamp-2 italic mb-3">${i.name}</h3>
+                            <p class="text-[8px] font-bold text-slate-400 uppercase truncate border-l-2 border-slate-100 pl-3 mb-4">${i.provName}</p>
                         </div>
-                        <div class="mt-4 md:mt-5 pt-4 border-t border-slate-50 flex items-center justify-between gap-2">
+                        
+                        <!-- Selector de Tipo de Unidad (Unidad o Pack/Caja) -->
+                        <div class="flex bg-slate-100 p-0.5 rounded-lg mb-3">
+                            <button onclick="setCardUnitType('${i.id}', 'U')" id="unit-u-${i.id}" class="flex-1 py-1 text-[9px] font-bold uppercase rounded-md transition-all ${uActiveClasses} flex items-center justify-center gap-1">
+                                <i data-lucide="package" class="w-3 h-3"></i> Unid.
+                            </button>
+                            <button onclick="setCardUnitType('${i.id}', 'P')" id="unit-p-${i.id}" class="flex-1 py-1 text-[9px] font-bold uppercase rounded-md transition-all ${pActiveClasses} flex items-center justify-center gap-1">
+                                <i data-lucide="box" class="w-3 h-3"></i> Pack/Caja
+                            </button>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-50 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full">
                                 <button onclick="adjustQty('${i.id}', -1)" class="qty-btn shrink-0"><i data-lucide="minus" class="w-3 h-3"></i></button>
                                 <input type="text" id="qty-${i.id}" value="" placeholder="0" class="w-full bg-transparent border-none text-center text-xs font-black outline-none">
@@ -780,7 +826,8 @@
                             </button>
                         </div>
                     </div>
-                `).join('');
+                `;
+                }).join('');
             }
             lucide.createIcons();
         }
@@ -802,8 +849,21 @@
             }
             const item = DATA_POOL.find(x => x.id === id);
             const exists = CART.find(c => c.id === id);
-            if(exists) exists.qty = parseFloat((exists.qty + val).toFixed(3));
-            else CART.push({ ...item, qty: val });
+            const unitType = cardUnitTypes[id] || 'U';
+
+            if(exists) {
+                if (unitType === 'U') {
+                    exists.qtyUnidades = parseFloat(((exists.qtyUnidades || 0) + val).toFixed(3));
+                } else {
+                    exists.qtyPacks = parseFloat(((exists.qtyPacks || 0) + val).toFixed(3));
+                }
+            } else {
+                CART.push({ 
+                    ...item, 
+                    qtyUnidades: unitType === 'U' ? val : 0,
+                    qtyPacks: unitType === 'P' ? val : 0
+                });
+            }
             if(input) input.value = "";
             renderCart();
             showToast(`${item.name} añadido al pedido`, "success");
@@ -837,20 +897,50 @@
                     </div>`;
             } else {
                 const sorted = [...CART].sort((a,b) => a.name.localeCompare(b.name));
-                container.innerHTML = sorted.map(i => `
-                    <div class="bg-white border border-slate-100 p-3 md:p-4 rounded-xl shadow-sm flex items-center gap-3 md:gap-4">
-                        <div class="flex-1 overflow-hidden">
-                            <h4 class="text-[10px] font-extrabold text-slate-800 uppercase italic truncate">${i.name}</h4>
-                            <p class="text-[8px] font-bold text-slate-400 uppercase">Cód: ${i.id}</p>
+                container.innerHTML = sorted.map(i => {
+                    const uVal = i.qtyUnidades || 0;
+                    const pVal = i.qtyPacks || 0;
+
+                    return `
+                    <div class="bg-white border border-slate-100 p-3 md:p-4 rounded-xl shadow-sm space-y-3">
+                        <div class="flex items-center gap-3 md:gap-4 justify-between">
+                            <div class="flex-1 overflow-hidden">
+                                <h4 class="text-[10px] font-extrabold text-slate-800 uppercase italic truncate">${i.name}</h4>
+                                <p class="text-[8px] font-bold text-slate-400 uppercase">Cód: ${i.id}</p>
+                            </div>
+                            <button onclick="removeFromCart('${i.id}')" class="text-slate-300 hover:text-red-500 p-1 shrink-0">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
                         </div>
-                        <div class="flex items-center gap-1.5 md:gap-2 bg-slate-50 p-1 rounded-lg border border-slate-100 shrink-0">
-                            <button onclick="updateCartQty('${i.id}', -1)" class="w-5 h-5 md:w-6 md:h-6 flex items-center justify-center text-slate-400"><i data-lucide="minus" class="w-3 h-3"></i></button>
-                            <span class="text-[10px] font-black text-slate-700 min-w-[25px] md:min-w-[30px] text-center">${i.qty.toString().replace('.', ',')}</span>
-                            <button onclick="updateCartQty('${i.id}', 1)" class="w-5 h-5 md:w-6 md:h-6 flex items-center justify-center text-slate-400"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                        
+                        <!-- Control de cantidades doble (Unidades y Packs por separado en el carro) -->
+                        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-50">
+                            <!-- Fila Unidades -->
+                            <div class="flex items-center justify-between bg-slate-50 p-1 rounded-lg border border-slate-100">
+                                <span class="text-[8px] font-extrabold text-slate-400 uppercase pl-1 flex items-center gap-1">
+                                    <i data-lucide="package" class="w-2.5 h-2.5"></i> Unid.
+                                </span>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="updateCartQty('${i.id}', 'U', -1)" class="w-5 h-5 flex items-center justify-center text-slate-400"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                                    <span class="text-[10px] font-black text-slate-700 min-w-[20px] text-center">${uVal.toString().replace('.', ',')}</span>
+                                    <button onclick="updateCartQty('${i.id}', 'U', 1)" class="w-5 h-5 flex items-center justify-center text-slate-400"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                                </div>
+                            </div>
+                            <!-- Fila Packs/Cajas -->
+                            <div class="flex items-center justify-between bg-slate-50 p-1 rounded-lg border border-slate-100">
+                                <span class="text-[8px] font-extrabold text-slate-400 uppercase pl-1 flex items-center gap-1">
+                                    <i data-lucide="box" class="w-2.5 h-2.5"></i> Pack
+                                </span>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="updateCartQty('${i.id}', 'P', -1)" class="w-5 h-5 flex items-center justify-center text-slate-400"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                                    <span class="text-[10px] font-black text-slate-700 min-w-[20px] text-center">${pVal.toString().replace('.', ',')}</span>
+                                    <button onclick="updateCartQty('${i.id}', 'P', 1)" class="w-5 h-5 flex items-center justify-center text-slate-400"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                                </div>
+                            </div>
                         </div>
-                        <button onclick="removeFromCart('${i.id}')" class="text-slate-300 hover:text-red-500 p-1 shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </div>
-                `).join('');
+                `;
+                }).join('');
             }
             lucide.createIcons();
         }
@@ -858,12 +948,21 @@
         function clearCart() { CART = []; renderCart(); showToast("Pedido vaciado", "info"); }
         function loadMore() { pageLimit += 24; renderGrid(); }
 
-        function updateCartQty(id, delta) {
+        function updateCartQty(id, type, delta) {
             const item = CART.find(c => c.id === id);
             if(item) {
-                item.qty = parseFloat((item.qty + delta).toFixed(3));
-                if(item.qty <= 0) removeFromCart(id);
-                else renderCart();
+                if (type === 'U') {
+                    item.qtyUnidades = parseFloat((Math.max(0, (item.qtyUnidades || 0) + delta)).toFixed(3));
+                } else if (type === 'P') {
+                    item.qtyPacks = parseFloat((Math.max(0, (item.qtyPacks || 0) + delta)).toFixed(3));
+                }
+                
+                // Si ambas cantidades son 0, se remueve el producto del carro
+                if ((item.qtyUnidades || 0) <= 0 && (item.qtyPacks || 0) <= 0) {
+                    removeFromCart(id);
+                } else {
+                    renderCart();
+                }
             }
         }
 
@@ -977,16 +1076,35 @@
             doc.setTextColor(100, 116, 139);
             doc.text(`Fecha: ${dateStr}`, 14, 27);
             
-            const sorted = [...items].sort((a,b) => a.name.localeCompare(b.name));
-            const rows = sorted.map(i => [i.id, i.name, i.ean, i.qty.toString().replace('.', ',')]);
+            // Mapeo retrocompatible en caso de abrir historial antiguo sin las nuevas variables
+            const sorted = [...items].map(i => ({
+                ...i,
+                qtyUnidades: i.qtyUnidades !== undefined ? i.qtyUnidades : (i.qty || 0),
+                qtyPacks: i.qtyPacks !== undefined ? i.qtyPacks : 0
+            })).sort((a,b) => a.name.localeCompare(b.name));
+            
+            // Columnas actualizadas: Unidades y Packs separados
+            const rows = sorted.map(i => [
+                i.id, 
+                i.name, 
+                i.ean, 
+                i.qtyUnidades > 0 ? i.qtyUnidades.toString().replace('.', ',') : '-',
+                i.qtyPacks > 0 ? i.qtyPacks.toString().replace('.', ',') : '-'
+            ]);
             
             doc.autoTable({
                 startY: 35,
-                head: [['Cód.', 'Descripción', 'EAN/Barras', 'Cant.']],
+                head: [['Cód.', 'Descripción', 'EAN/Barras', 'Unidades', 'Packs/Cajas']],
                 body: rows,
                 headStyles: { fillColor: [239, 68, 68], textColor: 255, fontSize: 9, fontStyle: 'bold' },
                 bodyStyles: { fontSize: 8.5, cellPadding: 3 },
-                columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 40 }, 3: { cellWidth: 20, halign: 'center' } },
+                columnStyles: { 
+                    0: { cellWidth: 15 }, 
+                    1: { cellWidth: 'auto' }, 
+                    2: { cellWidth: 35 }, 
+                    3: { cellWidth: 20, halign: 'center' },
+                    4: { cellWidth: 22, halign: 'center' } 
+                },
                 theme: 'grid',
                 alternateRowStyles: { fillColor: [248, 250, 252] }
             });
@@ -1014,7 +1132,7 @@
             // Cerrar instancias anteriores activas para liberar la cámara al 100%
             stopScannerEngine().then(() => {
                 document.getElementById('scanner-modal').classList.remove('hidden');
-                // Retraso de 350ms fundamental para que el modal se renderice en pantalla antes de iniciar la captura
+                // Retraso fundamental para que el modal se renderice en pantalla antes de iniciar la captura
                 setTimeout(() => {
                     startScanner();
                 }, 350);
@@ -1266,7 +1384,8 @@
             document.getElementById('manual-product-modal').classList.remove('hidden');
             document.getElementById('manual-item-name').value = "";
             document.getElementById('manual-item-ean').value = "";
-            document.getElementById('manual-item-qty').value = "1";
+            document.getElementById('manual-item-qty-u').value = "0";
+            document.getElementById('manual-item-qty-p').value = "0";
             document.getElementById('manual-item-name').focus();
         }
 
@@ -1274,22 +1393,25 @@
             document.getElementById('manual-product-modal').classList.add('hidden');
         }
 
-        function adjustManualQty(delta) {
-            const input = document.getElementById('manual-item-qty');
+        function adjustManualQty(type, delta) {
+            const inputId = type === 'U' ? 'manual-item-qty-u' : 'manual-item-qty-p';
+            const input = document.getElementById(inputId);
             if (!input) return;
             let val = parseFloat(input.value.replace(',', '.')) || 0;
-            let newVal = Math.max(1, val + delta); 
+            let newVal = Math.max(0, val + delta); 
             input.value = Number.isInteger(newVal) ? newVal : newVal.toFixed(3).replace('.', ',');
         }
 
         function submitManualProduct() {
             const nameField = document.getElementById('manual-item-name');
             const eanField = document.getElementById('manual-item-ean');
-            const qtyField = document.getElementById('manual-item-qty');
+            const qtyUField = document.getElementById('manual-item-qty-u');
+            const qtyPField = document.getElementById('manual-item-qty-p');
 
             const name = nameField.value.trim().toUpperCase();
             const ean = eanField.value.trim() || "MANUAL";
-            const qty = parseFloat(qtyField.value.replace(',', '.')) || 0;
+            const qtyU = parseFloat(qtyUField.value.replace(',', '.')) || 0;
+            const qtyP = parseFloat(qtyPField.value.replace(',', '.')) || 0;
 
             if (!name) {
                 showToast("La descripción es obligatoria", "error");
@@ -1297,9 +1419,8 @@
                 return;
             }
 
-            if (qty <= 0) {
-                showToast("La cantidad debe ser mayor a 0", "error");
-                qtyField.focus();
+            if (qtyU <= 0 && qtyP <= 0) {
+                showToast("Debes ingresar al menos una unidad o pack", "error");
                 return;
             }
 
@@ -1317,9 +1438,14 @@
 
             const exists = CART.find(c => c.name === name && c.ean === ean);
             if (exists) {
-                exists.qty = parseFloat((exists.qty + qty).toFixed(3));
+                exists.qtyUnidades = parseFloat(((exists.qtyUnidades || 0) + qtyU).toFixed(3));
+                exists.qtyPacks = parseFloat(((exists.qtyPacks || 0) + qtyP).toFixed(3));
             } else {
-                CART.push({ ...manualItem, qty: qty });
+                CART.push({ 
+                    ...manualItem, 
+                    qtyUnidades: qtyU,
+                    qtyPacks: qtyP
+                });
             }
 
             renderCart();
@@ -1357,6 +1483,7 @@
         window.deleteHistoryItem = deleteHistoryItem;
         window.downloadHistoryPDF = downloadHistoryPDF;
         window.downloadPDF = downloadPDF;
+        window.setCardUnitType = setCardUnitType;
         
         window.openBarcodeScanner = openBarcodeScanner;
         window.closeBarcodeScanner = closeBarcodeScanner;
