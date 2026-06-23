@@ -371,12 +371,13 @@
         import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, doc, setDoc, getDoc, addDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        // Enlaces actualizados y convertidos a descarga directa (raw=1)
         const SOURCES = {
-            items: "https://dl.dropboxusercontent.com/scl/fi/2zhx0rgq60xzt9p0850eg/ITEMS.TXT?rlkey=nrapssdgusz5sxpkafe88titi&raw=1",
-            depts: "https://dl.dropboxusercontent.com/scl/fi/384ndatd3pcchnfotqzz0/DEPARTAMENTOS.TXT?rlkey=s9be4ny4phuuhqr6wnnjyqjvb&raw=1",
-            provs: "https://dl.dropboxusercontent.com/scl/fi/x3n0oue2juf9us2rowq6n/PROVEEDORES.txt?rlkey=jevrane9yg2cotwvjrhlkdj2s&raw=1",
-            rels:  "https://dl.dropboxusercontent.com/scl/fi/dqmyihk05hli8hptvzg0d/ARTICULOS-POR-PROVEEDOR?rlkey=pfhjscxljb3ao3sw01f38m1sb&raw=1",
-            eans:  "https://dl.dropboxusercontent.com/scl/fi/a4fm9ltggyckyp5akgfij/CODBARRAS.TXT?rlkey=1wfyod2jjpayk0h3fp0wgsyry&raw=1"
+            items: "https://dl.dropboxusercontent.com/scl/fi/dle2l8kl4fkw48ahe6mk8/ITEMS.TXT?rlkey=1h49r8e18gnvdavih9rhizjpl&st=gks867ps&raw=1",
+            depts: "https://dl.dropboxusercontent.com/scl/fi/acga3rruzl6ro0gla4ur2/DEPARTAMENTOS.TXT?rlkey=wxaaumkahh9jhvyi5oj7dyscc&st=rhvtozu3&raw=1",
+            provs: "https://dl.dropboxusercontent.com/scl/fi/x3n0oue2juf9us2rowq6n/PROVEEDORES.txt?rlkey=jevrane9yg2cotwvjrhlkdj2s&st=p6jj9j7y&raw=1",
+            rels:  "https://dl.dropboxusercontent.com/scl/fi/dqmyihk05hli8hptvzg0d/ARTICULOS-POR-PROVEEDOR?rlkey=pfhjscxljb3ao3sw01f38m1sb&st=s0bzjh9j&raw=1",
+            eans:  "https://dl.dropboxusercontent.com/scl/fi/sn6kj66qticuawdaa2gox/CODBARRAS.TXT?rlkey=np2v5k6g72w3wftsms45pdulf&st=2kslmnat&raw=1"
         };
 
         let DATA_POOL = [];
@@ -688,7 +689,6 @@
             }
         }
 
-        // Se corrigió el error de tipado al remover el elemento del carro
         function removeFromCart(id) { 
             const item = CART.find(c => c.id === id);
             CART = CART.filter(c => c.id !== id); 
@@ -736,6 +736,7 @@
             if(window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); 
         }
 
+        // Renderizado del Grid
         function renderGrid() {
             const q = searchQuery.toLowerCase();
             const filtered = DATA_POOL.filter(i => {
@@ -1024,15 +1025,12 @@
             try {
                 // Comprobamos si el celular permite acceder a las APIs de mediaDevices (Contexto Seguro)
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    // Si se está abriendo directamente desde WhatsApp por protocolo local (content:// o file://)
-                    // los navegadores móviles bloquean el acceso al hardware. Le damos un diagnóstico exacto e instructivo.
                     throw new Error("SECURITY_ORIGIN_BLOCKED");
                 }
 
                 html5QrCode = new Html5Qrcode("interactive");
 
                 // Configuración de escaneo limpia sin restricciones de resolución o aspecto 
-                // para evitar el fallo OverconstrainedError ("Requested device not found") en celulares con múltiples cámaras
                 const config = {
                     fps: 24, 
                     qrbox: function(width, height) {
@@ -1058,13 +1056,13 @@
                     console.warn("No se detectó facingMode 'environment' directo. Intentando mapear hardware manualmente...", environmentErr);
                 }
 
-                // INTENTO 2: Consultar la lista física de sensores conectados y tomar el último de la lista (suele ser el trasero principal en Android)
+                // INTENTO 2: Consultar la lista física de sensores conectados y tomar el último de la lista
                 const cameras = await Html5Qrcode.getCameras();
                 if (cameras && cameras.length > 0) {
                     let targetCamera = cameras.find(c => {
                         const label = c.label.toLowerCase();
                         return label.includes('back') || label.includes('trasera') || label.includes('rear') || label.includes('ambiente') || label.includes('externa');
-                    }) || cameras[cameras.length - 1]; // Fallback: el último sensor de hardware de la lista suele ser el sensor de alta resolución trasero
+                    }) || cameras[cameras.length - 1];
                     
                     activeCameraId = targetCamera.id;
                     cameraIndex = cameras.indexOf(targetCamera);
@@ -1086,7 +1084,7 @@
                 console.error("Fallo definitivo de cámara:", err);
                 document.getElementById('scanner-placeholder').classList.add('hidden');
                 
-                // Mensaje instructivo específico para evitar que prueben la aplicación abriendo el archivo local desde WhatsApp
+                // Mensaje instructivo específico
                 if (err.message === "SECURITY_ORIGIN_BLOCKED" || !window.isSecureContext) {
                     document.getElementById('scanner-feedback').innerHTML = 
                         `<span class="text-red-500 font-extrabold uppercase text-[10px]">¡Error de Origen (Requiere HTTPS)!</span><br>` +
@@ -1128,13 +1126,12 @@
         }
 
         function onScanFailure(error) {
-            // Callback silencioso para evitar sobrecarga de logs
+            // Callback silencioso
         }
 
         function switchCamera() {
             if (!html5QrCode) return;
             
-            // Conmutación ultra veloz entre environment (trasera) y user (frontal)
             currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
             
             document.getElementById('scanner-placeholder').classList.remove('hidden');
